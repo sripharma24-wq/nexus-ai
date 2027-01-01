@@ -11,7 +11,7 @@ st.set_page_config(
     page_title=APP_NAME,
     page_icon="✦",
     layout="wide",
-    initial_sidebar_state="collapsed",
+    initial_sidebar_state="expanded",
 )
 
 st.markdown(
@@ -102,7 +102,7 @@ st.markdown(
         background-color: #ffffff !important;
     }
 
-    /* Pure-Black ChatGPT-Style Auth Dialog Modal */
+    /* Pure-Black ChatGPT-Style Social Auth Modal */
     div[data-testid="stDialog"] div[role="dialog"] {
         background-color: #0d0d0d !important;
         border: 1px solid #2c2c2c !important;
@@ -202,6 +202,7 @@ st.markdown(
     """,
     unsafe_allow_html=True,
 )
+
 api_key = st.secrets.get("GEMINI_API_KEY", "")
 
 if "current_user" not in st.session_state:
@@ -213,8 +214,8 @@ if "chats" not in st.session_state:
     st.session_state.active_chat_id = first_id
 if "show_guest_reminder" not in st.session_state:
     st.session_state.show_guest_reminder = False
-if "google_step" not in st.session_state:
-    st.session_state.google_step = False
+if "social_provider" not in st.session_state:
+    st.session_state.social_provider = None
 
 def create_new_chat():
     new_id = str(uuid.uuid4())[:8]
@@ -222,35 +223,39 @@ def create_new_chat():
     st.session_state.active_chat_id = new_id
     st.session_state.show_guest_reminder = False
 
-def complete_login(email_str: str, name_str: str = ""):
-    clean_email = email_str.strip()
-    display = name_str.strip() if name_str.strip() else clean_email.split("@")[0].title()
+def complete_login(handle_or_email: str, name_str: str = ""):
+    clean = handle_or_email.strip().lstrip("@")
+    display = name_str.strip() if name_str.strip() else clean.split("@")[0].title()
     st.session_state.current_user = display
     st.query_params["user"] = display
     st.session_state.show_guest_reminder = False
-    st.session_state.google_step = False
+    st.session_state.social_provider = None
     st.rerun()
 
 @st.dialog("Log in or sign up")
 def auth_modal():
     st.markdown(
         "<p style='text-align:center; color:#9e9e9e; font-size:0.9rem; margin-top:-6px; margin-bottom:16px;'>"
-        "You'll get smarter responses and can upload files, images, and more."
+        "Continue with a social account or email to personalize Chat Nexy."
         "</p>",
         unsafe_allow_html=True,
     )
 
     if st.button("🇬  Continue with Google", type="secondary", use_container_width=True):
-        st.session_state.google_step = not st.session_state.google_step
+        st.session_state.social_provider = "Google"
+    if st.button("🐙  Continue with GitHub", type="secondary", use_container_width=True):
+        st.session_state.social_provider = "GitHub"
 
-    if st.session_state.google_step:
-        g_email = st.text_input("Google Gmail address", placeholder="name@gmail.com", key="g_email")
-        g_name = st.text_input("Your Name (optional)", placeholder="Your Name", key="g_name")
-        if st.button("Continue with Google Account", type="primary", use_container_width=True, key="g_confirm"):
-            if g_email.strip():
-                complete_login(g_email, g_name)
+    if st.session_state.social_provider:
+        prov = st.session_state.social_provider
+        placeholder_txt = "name@gmail.com" if prov == "Google" else "github-username or email"
+        s_id = st.text_input(f"{prov} Account", placeholder=placeholder_txt, key="s_id")
+        s_name = st.text_input("Display Name (optional)", placeholder="Your Name", key="s_name")
+        if st.button(f"Continue with {prov}", type="primary", use_container_width=True, key="s_confirm"):
+            if s_id.strip():
+                complete_login(s_id, s_name)
             else:
-                st.warning("Enter your Gmail address.")
+                st.warning(f"Enter your {prov} email or username.")
 
     st.markdown(
         """
@@ -303,7 +308,6 @@ with st.sidebar:
             index=0,
         )
 
-# ChatGPT-Style Top Header Bar with White Star Badge + Chat Nexy on Left, Log in on Right
 top_left, top_right = st.columns([7, 3])
 with top_left:
     st.markdown(
@@ -323,7 +327,7 @@ with top_right:
             st.rerun()
     else:
         if st.button("Log in / Sign up", key="top_login"):
-            st.session_state.google_step = False
+            st.session_state.social_provider = None
             auth_modal()
 active_chat = st.session_state.chats[st.session_state.active_chat_id]
 messages = active_chat["messages"]
@@ -369,7 +373,7 @@ if not st.session_state.current_user and st.session_state.show_guest_reminder:
     st.markdown(
         f"""
         <div class="guest-reminder">
-            💡 <b>You're chatting as a Guest.</b> Tap <b>Log in / Sign up</b> at the top-right corner to sign up with Google or Email and save your chats!
+            💡 <b>You're chatting as a Guest.</b> Tap <b>Log in / Sign up</b> at the top-right corner to sign up with Google, GitHub, or Email!
         </div>
         """,
         unsafe_allow_html=True,
