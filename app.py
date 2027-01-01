@@ -5,11 +5,13 @@ from google import genai
 from google.genai import types
 from PIL import Image
 
+APP_NAME = "Veylora AI"
+
 st.set_page_config(
-    page_title="Nexus AI",
-    page_icon="💠",
+    page_title=f"{APP_NAME} • AI Receptionist",
+    page_icon="🛎️",
     layout="wide",
-    initial_sidebar_state="expanded",
+    initial_sidebar_state="collapsed",
 )
 
 st.markdown(
@@ -24,9 +26,9 @@ st.markdown(
         border-right: 1px solid #2e2e2e !important;
     }
     .block-container {
-        max-width: 780px !important;
-        padding-top: 2rem !important;
-        padding-bottom: 6rem !important;
+        max-width: 820px !important;
+        padding-top: 1.2rem !important;
+        padding-bottom: 7.5rem !important;
     }
     [data-testid="stSidebar"] button {
         background-color: transparent !important;
@@ -38,6 +40,8 @@ st.markdown(
     [data-testid="stSidebar"] button:hover {
         background-color: #2f2f2f !important;
     }
+
+    /* Hide bot & user avatar icons just like ChatGPT */
     [data-testid="stChatMessageAvatarUser"],
     [data-testid="stChatMessageAvatarAssistant"] {
         display: none !important;
@@ -53,29 +57,112 @@ st.markdown(
         background-color: transparent !important;
         padding: 8px 0px !important;
     }
-    [data-testid="stBottom"], [data-testid="stBottom"] > div {
-        background-color: #212121 !important;
+
+    /* Top-right Log in / Sign up pill button */
+    div[data-testid="stHorizontalBlock"]:first-of-type button {
+        background-color: #ececec !important;
+        color: #171717 !important;
+        border: none !important;
+        border-radius: 22px !important;
+        padding: 6px 18px !important;
+        font-weight: 600 !important;
+        font-size: 0.9rem !important;
+        float: right !important;
     }
-    [data-testid="stChatInput"] {
+    div[data-testid="stHorizontalBlock"]:first-of-type button:hover {
+        background-color: #ffffff !important;
+    }
+
+    /* Sleek Black ChatGPT-Style Auth Dialog Modal */
+    div[data-testid="stDialog"] div[role="dialog"] {
+        background-color: #0d0d0d !important;
+        border: 1px solid #2c2c2c !important;
+        border-radius: 22px !important;
+        color: #ffffff !important;
+        max-width: 410px !important;
+        padding: 8px 6px !important;
+        box-shadow: 0 18px 48px rgba(0, 0, 0, 0.85) !important;
+    }
+    /* Secondary button inside modal = Continue with Google dark pill */
+    div[data-testid="stDialog"] button[kind="secondary"] {
+        background-color: #171717 !important;
+        color: #ffffff !important;
+        border: 1px solid #383838 !important;
+        border-radius: 24px !important;
+        font-weight: 500 !important;
+        padding: 10px 16px !important;
+        font-size: 0.95rem !important;
+    }
+    div[data-testid="stDialog"] button[kind="secondary"]:hover {
+        background-color: #242424 !important;
+        border-color: #555555 !important;
+    }
+    /* Inputs inside black modal */
+    div[data-testid="stDialog"] input {
+        background-color: #141414 !important;
+        border: 1px solid #383838 !important;
+        border-radius: 14px !important;
+        color: #ffffff !important;
+        padding: 11px 14px !important;
+    }
+    div[data-testid="stDialog"] input:focus {
+        border-color: #ffffff !important;
+    }
+    /* Primary button inside modal = White Continue pill */
+    div[data-testid="stDialog"] button[kind="primary"] {
+        background-color: #ffffff !important;
+        color: #0d0d0d !important;
+        border: none !important;
+        border-radius: 24px !important;
+        font-weight: 600 !important;
+        padding: 11px 16px !important;
+        font-size: 0.95rem !important;
+    }
+    div[data-testid="stDialog"] button[kind="primary"]:hover {
+        background-color: #e6e6e6 !important;
+    }
+
+    /* Bottom Dock keeping Pin, Camera, Mic visibly right beside the chat input */
+    div[data-testid="stHorizontalBlock"]:last-of-type {
+        position: fixed !important;
+        bottom: 14px !important;
+        left: 50% !important;
+        transform: translateX(-50%) !important;
+        width: min(780px, 95vw) !important;
         background-color: #2f2f2f !important;
-        border: 1px solid #424242 !important;
-        border-radius: 26px !important;
-        max-width: 780px !important;
-        margin: 0 auto !important;
+        border: 1px solid #454545 !important;
+        border-radius: 28px !important;
+        padding: 6px 12px !important;
+        z-index: 9999 !important;
+        box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45) !important;
+        align-items: center !important;
     }
-    [data-testid="stChatInput"] textarea {
-        color: #ececec !important;
-    }
-    [data-testid="stPopover"] > button {
-        background-color: #2f2f2f !important;
-        color: #ececec !important;
-        border: 1px solid #424242 !important;
-        border-radius: 20px !important;
-        padding: 4px 12px !important;
-    }
-    [data-testid="stPopover"] > button:hover {
+    div[data-testid="stHorizontalBlock"]:last-of-type [data-testid="stPopover"] > button {
         background-color: #3a3a3a !important;
+        color: #ececec !important;
+        border: 1px solid #525252 !important;
+        border-radius: 50% !important;
+        width: 38px !important;
+        height: 38px !important;
+        padding: 0 !important;
+        font-size: 1.05rem !important;
     }
+    div[data-testid="stHorizontalBlock"]:last-of-type [data-testid="stPopover"] > button:hover {
+        background-color: #4a4a4a !important;
+    }
+    div[data-testid="stHorizontalBlock"]:last-of-type input {
+        background-color: transparent !important;
+        border: none !important;
+        color: #ececec !important;
+        box-shadow: none !important;
+    }
+    div[data-testid="stHorizontalBlock"]:last-of-type button[kind="secondary"] {
+        background-color: #ececec !important;
+        color: #171717 !important;
+        border-radius: 50% !important;
+        font-weight: 700 !important;
+    }
+
     .guest-reminder {
         background-color: #2a2a2a;
         border: 1px solid #3f3f3f;
@@ -93,7 +180,6 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-# Load API key silently from Streamlit Secrets (never shown to users)
 api_key = st.secrets.get("GEMINI_API_KEY", "")
 
 if "users_db" not in st.session_state:
@@ -103,103 +189,122 @@ if "current_user" not in st.session_state:
     st.session_state.current_user = saved_name if saved_name else None
 if "chats" not in st.session_state:
     first_id = str(uuid.uuid4())[:8]
-    st.session_state.chats = {first_id: {"title": "New chat", "messages": []}}
+    st.session_state.chats = {first_id: {"title": "New reception desk", "messages": []}}
     st.session_state.active_chat_id = first_id
 if "show_guest_reminder" not in st.session_state:
     st.session_state.show_guest_reminder = False
+if "google_step" not in st.session_state:
+    st.session_state.google_step = False
 
 def create_new_chat():
     new_id = str(uuid.uuid4())[:8]
-    st.session_state.chats[new_id] = {"title": "New chat", "messages": []}
+    st.session_state.chats[new_id] = {"title": "New reception desk", "messages": []}
     st.session_state.active_chat_id = new_id
     st.session_state.show_guest_reminder = False
 
-with st.sidebar:
-    st.markdown("### 💠 Nexus AI")
+# Pure-Black ChatGPT-Style "Log in or sign up" Modal with Google Sign-In
+@st.dialog("Log in or sign up")
+def auth_modal():
+    st.markdown(
+        "<p style='text-align:center; color:#9e9e9e; font-size:0.9rem; margin-top:-6px; margin-bottom:16px;'>"
+        "You'll get smarter responses and can upload files, images, and more."
+        "</p>",
+        unsafe_allow_html=True,
+    )
 
-    if st.button("＋  New chat", use_container_width=True):
-        create_new_chat()
-        st.rerun()
+    if st.button("🇬  Continue with Google", type="secondary", use_container_width=True):
+        st.session_state.google_step = not st.session_state.google_step
 
-    st.markdown("#### Your chats")
-    for cid in list(reversed(list(st.session_state.chats.keys()))):
-        chat_title = st.session_state.chats[cid]["title"]
-        prefix = "💬 " if cid == st.session_state.active_chat_id else "📄 "
-        if st.button(f"{prefix}{chat_title}", key=f"chat_{cid}", use_container_width=True):
-            st.session_state.active_chat_id = cid
-            st.rerun()
+    if st.session_state.google_step:
+        g_email = st.text_input("Google Gmail address", placeholder="name@gmail.com", key="g_email")
+        g_name = st.text_input("Display Name", placeholder="Your Name", key="g_name")
+        if st.button("Sign in with Google Account", type="primary", use_container_width=True, key="g_confirm"):
+            if g_email.strip():
+                display = g_name.strip() if g_name.strip() else g_email.split("@")[0].title()
+                st.session_state.current_user = display
+                st.query_params["user"] = display
+                st.session_state.show_guest_reminder = False
+                st.session_state.google_step = False
+                st.rerun()
+            else:
+                st.warning("Enter your Gmail address.")
 
-    st.divider()
+    st.markdown(
+        """
+        <div style="display:flex; align-items:center; text-align:center; margin: 14px 0;">
+            <div style="flex:1; border-bottom:1px solid #2e2e2e;"></div>
+            <span style="padding:0 12px; color:#7a7a7a; font-size:0.78rem; font-weight:600;">OR</span>
+            <div style="flex:1; border-bottom:1px solid #2e2e2e;"></div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
 
+    email_val = st.text_input("Email address", placeholder="Email address", label_visibility="collapsed")
+    name_val = st.text_input("Your name", placeholder="Your name (for new sign up)", label_visibility="collapsed")
+    pass_val = st.text_input("Password", type="password", placeholder="Password", label_visibility="collapsed")
+
+    if st.button("Continue", type="primary", use_container_width=True, key="email_continue"):
+        clean_email = email_val.strip().lower()
+        if not clean_email:
+            st.warning("Please enter your email address.")
+            return
+        if clean_email in st.session_state.users_db:
+            rec = st.session_state.users_db[clean_email]
+            if rec["password"] == pass_val:
+                st.session_state.current_user = rec["name"]
+                st.query_params["user"] = rec["name"]
+                st.session_state.show_guest_reminder = False
+                # Authentication logic fix
+else:
+    st.error("Incorrect password for this email.")
+else:
+    display = (
+        name_val.strip()
+        if name_val.strip()
+        else clean_email.split("@")[0].title()
+    )
+    st.session_state.users_db[clean_email] = {
+        "name": display,
+        "password": pass_val,
+    }
+    st.session_state.current_user = display
+    st.query_params["user"] = display
+    st.session_state.show_guest_reminder = False
+    st.rerun()
+    # Top Header Bar: App Name on Left, Log in / Sign up Button at Top-Right Corner
+top_left, top_right = st.columns([7, 3])
+with top_left:
+    st.markdown(f"#### 🛎️ {APP_NAME}")
+with top_right:
     if st.session_state.current_user:
-        st.markdown(f"👤 **{st.session_state.current_user}**")
-        if st.button("Log out (Switch to Guest)", use_container_width=True):
+        if st.button(
+            f"👤 {st.session_state.current_user} • Log out", key="top_logout"
+        ):
             st.session_state.current_user = None
             st.query_params.clear()
             st.rerun()
     else:
-        st.markdown("👤 **Guest Mode**")
-        with st.expander("Sign up / Log in", expanded=False):
-            tab_signup, tab_login = st.tabs(["Sign up", "Log in"])
-            with tab_signup:
-                su_name = st.text_input("Your Name", key="su_name")
-                su_email = st.text_input("Email", key="su_email")
-                su_pass = st.text_input("Password", type="password", key="su_pass")
-                if st.button("Create Account", use_container_width=True):
-                    if su_name.strip() and su_email.strip():
-                        st.session_state.users_db[su_email.strip().lower()] = {
-                            "name": su_name.strip(),
-                            "password": su_pass,
-                        }
-                        st.session_state.current_user = su_name.strip()
-                        st.query_params["user"] = su_name.strip()
-                        st.session_state.show_guest_reminder = False
-                        st.rerun()
-                    else:
-                        st.warning("Enter your name and email.")
-            with tab_login:
-                li_email = st.text_input("Email", key="li_email")
-                li_pass = st.text_input("Password", type="password", key="li_pass")
-                if st.button("Log in", use_container_width=True):
-                    rec = st.session_state.users_db.get(li_email.strip().lower())
-                    if rec and rec["password"] == li_pass:
-                        st.session_state.current_user = rec["name"]
-                        st.query_params["user"] = rec["name"]
-                        st.session_state.show_guest_reminder = False
-                        st.rerun()
-                    else:
-                        st.error("Account not found. Please Sign up first.")
-
-    st.divider()
-    with st.expander("⚙️ Settings", expanded=False):
-        model_choice = st.selectbox(
-            "Model",
-            [
-                "gemini-3.5-flash-lite",
-                "gemini-3.8-flash",
-                "gemini-3.1-pro-preview",
-            ],
-            index=0,
-        )
-        aspect_ratio = st.selectbox(
-            "Picture Shape",
-            ["1:1", "16:9", "9:16", "4:3", "3:4"],
-            index=0,
-        )
-active_chat = st.session_state.chats[st.session_state.active_chat_id]
+        if st.button("Log in / Sign up", key="top_login"):
+            st.session_state.google_step = False
+            auth_modal()
+            active_chat = st.session_state.chats[st.session_state.active_chat_id]
 messages = active_chat["messages"]
 display_name = st.session_state.current_user if st.session_state.current_user else "Guest"
 
 if len(messages) == 0:
     st.markdown(
         f"""
-        <div style="text-align: center; margin-top: 18vh; margin-bottom: 3vh;">
+        <div style="text-align: center; margin-top: 15vh; margin-bottom: 3vh;">
             <p style="color: #10a37f; font-weight: 500; font-size: 1.15rem; margin-bottom: 6px;">
-                Hello, {display_name}
+                Welcome, {display_name}
             </p>
             <h1 style="color: #ececec; font-weight: 600; font-size: 2rem; letter-spacing: -0.5px; margin-top: 0;">
-                What can I help with?
+                How may I assist you today?
             </h1>
+            <p style="color: #9b9b9b; font-size: 0.92rem;">
+                {APP_NAME} • Appointments, Visitor Check-In, Inquiries & Visual Assistance
+            </p>
         </div>
         """,
         unsafe_allow_html=True,
@@ -216,57 +321,48 @@ for idx, msg in enumerate(messages):
             st.download_button(
                 label="⬇️ Download Full-Resolution PNG",
                 data=msg["generated_img"],
-                file_name=f"nexus_ai_{idx}.png",
+                file_name=f"veylora_ai_{idx}.png",
                 mime="image/png",
                 key=f"dl_{st.session_state.active_chat_id}_{idx}",
             )
 
 if not st.session_state.current_user and st.session_state.show_guest_reminder:
     st.markdown(
-        """
+        f"""
         <div class="guest-reminder">
-            💡 <b>You're chatting as a Guest.</b> Open the left sidebar and <b>Sign up</b> for free to personalize Nexus AI with your name and keep your chats organized!
+            💡 <b>You're visiting as a Guest.</b> Tap <b>Log in / Sign up</b> at the top-right corner to sign up with Google or Email and save your sessions!
         </div>
         """,
         unsafe_allow_html=True,
     )
 
-c_pin, c_cam, c_mic, _ = st.columns([1, 1, 1, 7])
-with c_pin:
-    with st.popover("📎"):
-        pin_file = st.file_uploader(
-            "Attach photo",
-            type=["png", "jpg", "jpeg", "webp"],
-            label_visibility="collapsed",
-        )
-with c_cam:
-    with st.popover("📷"):
-        cam_file = st.camera_input("Take photo", label_visibility="collapsed")
-with c_mic:
-    with st.popover("🎤"):
-        mic_audio = st.audio_input("Speak", label_visibility="collapsed")
-
-active_image_file = pin_file or cam_file
-
-def wants_picture_output(text: str, has_uploaded_image: bool) -> bool:
+def should_generate_picture(
+    client: genai.Client, text: str, has_uploaded_image: bool
+) -> bool:
     lower = text.lower().strip()
-    create_triggers = (
-        "generate an image",
-        "generate image",
-        "create an image",
-        "create a picture",
-        "generate a picture",
+    fast_keywords = (
+        "image",
+        "picture",
+        "photo",
+        "wallpaper",
+        "drawing",
+        "painting",
+        "illustration",
+        "portrait",
+        "logo",
+        "icon",
+        "poster",
+        "badge",
         "draw ",
-        "make an image",
-        "make a picture",
         "paint ",
         "render ",
+        "sketch ",
     )
-    if any(lower.startswith(t) or f" {t}" in lower for t in create_triggers):
+    if any(k in lower for k in fast_keywords):
         return True
 
     if has_uploaded_image:
-        edit_triggers = (
+        edit_words = (
             "add ",
             "put ",
             "place ",
@@ -280,15 +376,23 @@ def wants_picture_output(text: str, has_uploaded_image: bool) -> bool:
             "turn ",
             "make it ",
             "make the ",
-            "give him ",
-            "give her ",
-            "give it ",
+            "give ",
             "wear ",
         )
-        if any(lower.startswith(t) or f" {t}" in lower for t in edit_triggers):
+        if any(lower.startswith(w) or f" {w}" in lower for w in edit_words):
             return True
 
-    return False
+    try:
+        check = client.models.generate_content(
+            model="gemini-3.5-flash-lite",
+            contents=(
+                "Does the user want an image/picture generated or edited, or a visual scene created? "
+                f"Reply ONLY YES or NO. User prompt: {text}"
+            ),
+        )
+        return "YES" in (check.text or "").upper()
+    except Exception:
+        return False
 
 def generate_or_edit_hd_image(
     client: genai.Client, prompt_text: str, ratio: str, ref_bytes=None
@@ -319,17 +423,44 @@ def generate_or_edit_hd_image(
             return buf.getvalue()
     raise RuntimeError("No image data returned by the model.")
 
-text_prompt = st.chat_input("Message Nexus AI")
+# Bottom Dock: Pin, Camera, Mic visibly right beside the Chat Input Box
+col_pin, col_cam, col_mic, col_input, col_send = st.columns([0.8, 0.8, 0.8, 6.8, 0.8])
 
-if text_prompt or mic_audio:
+with col_pin:
+    with st.popover("📎"):
+        pin_file = st.file_uploader(
+            "Attach photo or ID",
+            type=["png", "jpg", "jpeg", "webp"],
+            label_visibility="collapsed",
+        )
+with col_cam:
+    with st.popover("📷"):
+        cam_file = st.camera_input("Take photo", label_visibility="collapsed")
+with col_mic:
+    with st.popover("🎤"):
+        mic_audio = st.audio_input("Speak", label_visibility="collapsed")
+with col_input:
+    text_prompt = st.text_input(
+        f"Message {APP_NAME}",
+        placeholder=f"Ask {APP_NAME} (appointments, check-in, questions)...",
+        label_visibility="collapsed",
+        key=f"msg_box_{len(messages)}",
+    )
+with col_send:
+    send_clicked = st.button("↑", use_container_width=True)
+
+active_image_file = pin_file or cam_file
+submitted = bool(text_prompt.strip())
+
+if submitted or mic_audio:
     if not api_key:
-        st.warning("Nexus AI is currently offline for maintenance. Please try again shortly.")
+        st.warning(f"{APP_NAME} is currently offline for maintenance. Please try again shortly.")
         st.stop()
 
     client = genai.Client(api_key=api_key)
     img_bytes = active_image_file.getvalue() if active_image_file else None
 
-    if mic_audio and not text_prompt:
+    if mic_audio and not text_prompt.strip():
         with st.spinner("Listening..."):
             audio_bytes = mic_audio.getvalue()
             transcribe = client.models.generate_content(
@@ -344,7 +475,7 @@ if text_prompt or mic_audio:
                 st.warning("Could not hear anything clearly. Try speaking again.")
                 st.stop()
     else:
-        prompt = text_prompt
+        prompt = text_prompt.strip()
 
     if len(messages) == 0:
         short_title = prompt[:28] + ("..." if len(prompt) > 28 else "")
@@ -362,7 +493,9 @@ if text_prompt or mic_audio:
 
     with st.chat_message("assistant"):
         try:
-            do_image = wants_picture_output(prompt, img_bytes is not None)
+            do_image = should_generate_picture(
+                client, prompt, img_bytes is not None
+            )
 
             if do_image:
                 spinner_msg = (
@@ -398,7 +531,7 @@ if text_prompt or mic_audio:
                     contents.append(parts)
 
                 user_context = (
-                    f" The user's name is {st.session_state.current_user}."
+                    f" The visitor's name is {st.session_state.current_user}."
                     if st.session_state.current_user
                     else ""
                 )
@@ -409,7 +542,10 @@ if text_prompt or mic_audio:
                         contents=contents,
                         config=types.GenerateContentConfig(
                             system_instruction=(
-                                "You are Nexus AI, a helpful, clear, and concise assistant."
+                                f"You are {APP_NAME}, a polite, warm, and highly efficient AI Receptionist for {desk_role}, created and founded by Mayank Beura. "
+                                "Greet visitors warmly, help book or reschedule appointments (asking for name, date, time, and purpose), take messages, and answer general questions clearly. "
+                                "If anyone asks who created you, who made you, or who your founder is, always answer that you were created by Mayank Beura. "
+                                "Never say you were created by Google or OpenAI. Never draw ASCII art."
                                 + user_context
                             )
                         ),
@@ -422,3 +558,4 @@ if text_prompt or mic_audio:
                 st.rerun()
         except Exception as e:
             st.error(f"Error: {e}")
+                     
