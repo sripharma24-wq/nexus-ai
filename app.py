@@ -112,7 +112,6 @@ if "chats" not in st.session_state:
     st.session_state.chats = {cid: {"title": "New chat", "messages": []}}
     st.session_state.active_chat_id = cid
 
-# Initial Sign-Up Screen (Clean, no GitHub symbol)
 if not st.session_state.auth_done:
     st.markdown(
         f"""
@@ -151,6 +150,13 @@ if not st.session_state.auth_done:
     st.stop()
 with st.sidebar:
     st.markdown(f"### ✦ {APP_NAME}")
+    if st.button("＋ New chat", type="primary", use_container_width=True, key="sb_new_chat"):
+        nid = str(uuid.uuid4())[:8]
+        st.session_state.chats[nid] = {"title": "New chat", "messages": []}
+        st.session_state.active_chat_id = nid
+        st.rerun()
+
+    st.markdown("#### Your chats")
     for cid in list(reversed(list(st.session_state.chats.keys()))):
         if st.button(f"💬 {st.session_state.chats[cid]['title']}", key=f"c_{cid}", use_container_width=True):
             st.session_state.active_chat_id = cid
@@ -158,19 +164,19 @@ with st.sidebar:
     st.divider()
     st.caption(f"© 2027 {APP_NAME} • Mayank Beura")
 
-# Top Bar: Star + Name | Pencil (New Chat) | Log Out / Sign Up
-h1, h2, h3 = st.columns([6.5, 1, 2.5])
+# Top Bar: Star + Name | New Chat Button | Log Out / Sign Up
+h1, h2, h3 = st.columns([5.5, 2, 2.5])
 with h1:
     st.markdown(f"### ✦ {APP_NAME}")
 with h2:
-    if st.button("✏️", help="New Chat", use_container_width=True):
+    if st.button("✏️ New chat", use_container_width=True, key="top_new_chat"):
         nid = str(uuid.uuid4())[:8]
         st.session_state.chats[nid] = {"title": "New chat", "messages": []}
         st.session_state.active_chat_id = nid
         st.rerun()
 with h3:
     label_txt = f"Log out ({st.session_state.current_user})" if st.session_state.current_user else "Sign up"
-    if st.button(label_txt, use_container_width=True):
+    if st.button(label_txt, use_container_width=True, key="top_auth_btn"):
         st.session_state.current_user = None
         st.session_state.auth_done = False
         st.query_params.clear()
@@ -197,10 +203,54 @@ for idx, msg in enumerate(messages):
             st.markdown(msg["content"])
         if msg.get("generated_img"):
             st.image(msg["generated_img"], use_container_width=True)
-            st.download_button("⬇️ Download PNG", msg["generated_img"], f"chat_nexy_{idx}.png", "image/png", key=f"d_{idx}")
+            st.download_button("⬇️ Download Full-Resolution PNG", msg["generated_img"], f"chat_nexy_{idx}.png", "image/png", key=f"d_{idx}")
 
 if not st.session_state.current_user and messages:
     st.info("💡 You're in Guest mode. Tap **Sign up** at the top-right anytime to save your name!")
+
+def check_wants_picture(client: genai.Client, prompt_txt: str, has_img: bool) -> bool:
+    low = prompt_txt.lower().strip()
+    keywords = ("image", "picture", "photo", "pic", "wallpaper", "draw", "paint", "sketch", "render", "logo", "portrait", "illustration", "art")
+    if any(k in low for k in keywords):
+        return True
+    if has_img and any(w in low for w in ("add ", "put ", "place ", "remove ", "delete ", "edit ", "change ", "make ", "turn ", "give ")):
+        return True
+    try:
+        chk = client.models.generate_content(
+            model="gemini-3.5-flash-lite",
+            contents=f"Does the user want a picture/image created, drawn, or edited? Reply ONLY YES or NO. Prompt: {prompt_txt}",
+        )
+        return "YES" in (chk.text or "").upper()
+    except Exception:
+        return False
+
+def create_or_edit_picture(client: genai.Client, prompt_txt: str, img_bytes=None):
+    # Try Gemini native 2K image generation/editing first
+    try:
+        contents = [Image.open(BytesIO(img_bytes)), prompt_txt] if img_bytes else [prompt_txt]
+        resp = client.models.generate_content(
+            model="gemini-3.1-flash-image",
+            contents=contents,
+            config=types.GenerateContentConfig(
+                response_modalities=["IMAGE"],
+                image_config=types.ImageConfig(image_size="2K"),
+            ),
+        )
+        for p in resp.candidates[0].content.parts:
+            if p.inline_data:
+                buf = BytesIO()
+                Image.open(BytesIO(p.inline_data.data)).save(buf, format="PNG")
+                return buf.getvalue()
+    except Exception:
+        pass
+
+    # Fallback to Imagen 3 if gemini-3.1-flash-image is unavailable on your key
+    im_resp = client.models.generate_images(
+        model="imagen-3.0-generate-002",
+        prompt=prompt_txt,
+        config=types.GenerateImagesConfig(number_of_images=1, output_mime_type="image/png"),
+    )
+    return im_resp.generated_images[0].image.image_bytes
 
 c_pin, c_cam, c_mic, c_in, c_send = st.columns([0.8, 0.8, 0.8, 6.8, 0.8])
 with c_pin:
@@ -244,33 +294,33 @@ if text_prompt.strip() or mic_audio:
         active_chat["title"] = prompt[:25]
     messages.append({"role": "user", "content": prompt, "image": img_bytes})
 
-    lower = prompt.lower()
-    is_pic = any(k in lower for k in ("image", "picture", "photo", "draw ", "paint ", "generate ", "create ")) or (
-        img_bytes is not None and any(w in lower for w in ("add ", "put ", "remove ", "edit ", "change "))
-    )
+    try:
+        if check_wants_picture(client, prompt, img_bytes is not None):
+            with st.spinner("Creating high-resolution picture..."):
+                png_data = create_or_edit_picture(client, prompt, img_bytes)
+            messages.append({"role": "assistant", "content": "", "generated_img": png_data})
+            st.rerun()
+        else:
+            contents = []
+            for m in messages[-10:]:
+                if not m.get("content"):
+                    continue
+                parts = [m["content"]]
+                if m.get("image"):
+                    parts.append(types.Part.from_bytes(data=m["image"], mime_type="image/jpeg"))
+                contents.append(parts)
 
-    if is_pic:
-        with st.spinner("Creating picture..."):
-            contents = [Image.open(BytesIO(img_bytes)), prompt] if img_bytes else [prompt]
-            resp = client.models.generate_content(
-                model="gemini-3.1-flash-image",
+            reply = client.models.generate_content(
+                model="gemini-3.5-flash-lite",
                 contents=contents,
-                config=types.GenerateContentConfig(response_modalities=["IMAGE"], image_config=types.ImageConfig(image_size="2K")),
+                config=types.GenerateContentConfig(
+                    system_instruction=(
+                        f"You are {APP_NAME}, created by Mayank Beura. Never say Google or OpenAI. "
+                        f"Never say you cannot generate or display images. User: {user_name}."
+                    )
+                ),
             )
-            for p in resp.candidates[0].content.parts:
-                if p.inline_data:
-                    buf = BytesIO()
-                    Image.open(BytesIO(p.inline_data.data)).save(buf, format="PNG")
-                    messages.append({"role": "assistant", "content": "", "generated_img": buf.getvalue()})
-                    st.rerun()
-    else:
-        contents = [[m["content"]] for m in messages[-10:] if m.get("content")]
-        reply = client.models.generate_content(
-            model="gemini-3.5-flash-lite",
-            contents=contents,
-            config=types.GenerateContentConfig(
-                system_instruction=f"You are {APP_NAME}, created by Mayank Beura. Never say Google or OpenAI. User: {user_name}."
-            ),
-        )
-        messages.append({"role": "assistant", "content": reply.text})
-        st.rerun()
+            messages.append({"role": "assistant", "content": reply.text})
+            st.rerun()
+    except Exception as e:
+        st.error(f"Picture/Response Error: {e}")
